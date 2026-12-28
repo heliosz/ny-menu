@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Новорічний стіл 2027</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Golos+Text:wght@400;500;600&family=Great+Vibes&family=Marck+Script&display=swap" rel="stylesheet">
+<style>
+/* One visual world: a classic printed Christmas menu card. Cream paper, thin gold frame,
+   pine sprigs and berries around the edges, pine-green caps and a burgundy script.
+   Layout: one centred card, max 600px; every line of the menu is centred like a printed menu. */
+:root{color-scheme:light;--paper:#f7f1e1;--card:#fffdf5;--ink:#2c2a24;--muted:#5d584b;--gold:#c2a05a;--gold-ink:#8f6a1c;
+--pine:#1f4d38;--wine:#8a1f2c;--teal:#2c6c84;--done:#2e6b45;
+--display:"Cormorant Garamond","Times New Roman",Georgia,serif;--script:"Great Vibes","Marck Script","Snell Roundhand",cursive;
+--body:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.45 var(--body);-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+[data-s="maybe"]{--c:#77806f}[data-s="plan"]{--c:var(--gold-ink)}[data-s="bought"]{--c:var(--teal)}[data-s="done"]{--c:var(--done)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="flora" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="holly" viewBox="0 0 64 30">
+    <path d="M30 17C24 8 12 6 2 12c4 1 5 3 5 5 6-3 8 1 9 4 4-4 9-4 14-4z" fill="#3f6f4a"/>
+    <path d="M34 17c6-9 18-11 28-5-4 1-5 3-5 5-6-3-8 1-9 4-4-4-9-4-14-4z" fill="#56855a"/>
+    <circle cx="28" cy="12" r="4.6" fill="#b0262e"/><circle cx="36.5" cy="12.5" r="4.6" fill="#c2323a"/><circle cx="32" cy="19" r="4.6" fill="#a31f28"/>
+    <circle cx="26.6" cy="10.6" r="1.3" fill="#fff" opacity=".5"/><circle cx="35" cy="11" r="1.3" fill="#fff" opacity=".5"/><circle cx="30.6" cy="17.6" r="1.3" fill="#fff" opacity=".5"/>
+  </symbol>
+</svg>
+<div class="wrap">
+<div class="card">
+
+<style>
+#flora{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:644px;margin:0 auto;padding:58px 22px 110px}
+.card{position:relative;background:var(--card);border:1.5px solid var(--gold);border-radius:150px 150px 22px 22px/110px 110px 22px 22px;padding:0 18px 34px;
+box-shadow:0 10px 40px rgba(90,70,30,.12)}
+.card::before{content:"";position:absolute;inset:6px;border:1px solid rgba(194,160,90,.6);border-radius:144px 144px 17px 17px/104px 104px 17px 17px;pointer-events:none}
+.crest{position:absolute;left:50%;top:-23px;width:92px;height:44px;margin-left:-46px;padding:0 8px;background:var(--card);border-radius:50%}
+.crest svg{display:block;width:100%;height:100%}
+header{padding:38px 0 18px;text-align:center}
+h1{margin:0;font-weight:400}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.arc{display:block;width:100%;max-width:330px;height:auto;margin:0 auto}
+.arc text{font:700 41px var(--display);fill:var(--pine);letter-spacing:3px}
+.scr{display:block;margin-top:-20px;font:400 clamp(70px,22vw,96px)/1 var(--script);color:var(--wine)}
+.year{display:flex;align-items:center;justify-content:center;gap:12px;margin:2px auto 0;max-width:230px;font:600 19px var(--display);letter-spacing:.3em;color:var(--gold-ink);font-variant-numeric:lining-nums}
+.year::before,.year::after{content:"";flex:1;border-top:1px solid var(--gold)}
+.count{margin:12px 0 0;font:italic 600 21px var(--display);color:var(--pine);font-variant-numeric:lining-nums tabular-nums}
+.lede{margin:10px auto 0;max-width:32ch;font-size:16px;color:var(--muted);text-wrap:balance}
+.view{display:inline-flex;margin:14px 0 0;padding:2px;border:1px solid var(--gold);border-radius:999px}
+.view button{padding:7px 16px;min-height:36px;border:0;border-radius:999px;background:transparent;font-size:15.5px;color:var(--muted)}
+.view button[aria-pressed="true"]{background:#efe3c6;color:var(--ink);font-weight:600}
+.clean .lede,.clean .have,.clean .prog,.clean .freebtn,.clean .bar,.clean .meta,.clean .dnote,.clean .add{display:none}
+.clean .dish{padding:5px 0}.clean .dish+.dish{border-top:0}
+.clean .dish .name{color:var(--ink);font-style:normal;font-weight:700}
+.clean .cat{margin-top:26px}.clean .cat h2{margin-bottom:8px}
+.have{margin:16px 0 0;font:700 24px/1.2 var(--display);color:var(--pine);font-variant-numeric:lining-nums tabular-nums}
+.prog{height:5px;max-width:230px;margin:8px auto 0;border-radius:999px;background:#eadfc4;overflow:hidden}
+.prog div{height:100%;width:0;background:var(--pine);border-radius:999px;transition:width .4s}
+.freebtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 0;padding:9px 16px;min-height:40px;border:1px solid var(--wine);border-radius:10px;background:transparent;color:var(--wine);font-size:16px;font-weight:500}
+.freebtn[aria-pressed="true"]{background:var(--wine);color:#fff}
+.freebtn[hidden]{display:none}
+</style>
+<div class="crest"><svg aria-hidden="true"><use href="#holly"/></svg></div>
+<header>
+  <h1>
+    <span class="vh">Новорічне меню 2027</span>
+    <svg class="arc" viewBox="0 0 330 92" aria-hidden="true"><path id="arcp" d="M14,86 Q165,10 316,86" fill="none"/><text text-anchor="middle"><textPath href="#arcp" startOffset="50%">НОВОРІЧНЕ</textPath></text></svg>
+    <span class="scr" aria-hidden="true">Меню</span>
+  </h1>
+  <p class="year" aria-hidden="true">2027</p>
+  <p class="count" id="countdown">&nbsp;</p>
+  <div class="view" role="group" aria-label="Вигляд сторінки">
+    <button type="button" id="v-menu" aria-pressed="false">Меню</button>
+    <button type="button" id="v-edit" aria-pressed="true">Планування</button>
+  </div>
+  <p class="lede">Натисни на страву, щоб змінити її, або на статус, щоб перемкнути.</p>
+  <p class="have" id="summary">Завантажую меню…</p>
+  <div class="prog" aria-hidden="true"><div id="prog"></div></div>
+  <button class="freebtn" id="free" type="button" aria-pressed="false" hidden></button>
+</header>
+
+<style>
+.bar{position:sticky;top:0;z-index:3;margin:0 -12px;padding:8px 12px;background:rgba(255,253,245,.96);border-top:1px solid var(--gold);border-bottom:1px solid var(--gold)}
+.filters{display:flex;flex-wrap:wrap;gap:1px;background:var(--gold);border:1px solid var(--gold);border-radius:10px;overflow:hidden}
+.filters:empty{display:none}
+.bar:has(.filters:empty){display:none}
+.sg{flex:1 1 56px;min-width:0;padding:7px 3px 6px;border:0;background:var(--card);font-size:15px;line-height:1.25;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg small{display:block;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sg[aria-pressed="true"]{background:var(--pine);color:#fff;font-weight:600}
+.sg[aria-pressed="true"] small{color:#d5e3da;font-weight:400}
+.sg:focus-visible{outline-offset:-3px}
+.chip{flex:none;padding:6px 12px;border:1px solid var(--gold);border-radius:999px;background:transparent;font-size:14px;white-space:nowrap;color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:#fff;font-weight:600}
+.note{margin:14px 0 0;padding:10px 12px;border:1px solid var(--gold);border-left:3px solid var(--wine);border-radius:6px;font-size:14px;background:#fbf4e4}
+.note:empty{display:none}
+</style>
+<div class="bar">
+  <div class="filters" id="filters" role="group" aria-label="Фільтр за відповідальним"></div>
+</div>
+<p class="note" id="note" role="status"></p>
+
+<style>
+.cat{margin-top:30px;text-align:center}
+.cat>svg{display:block;width:50px;height:24px;margin:0 auto 2px}
+.cat h2{display:flex;align-items:center;gap:12px;margin:0 0 6px;font:700 26px/1.1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--wine)}
+.cat h2::before,.cat h2::after{content:"";flex:1;border-top:1px solid var(--gold)}
+.cat ul{margin:0;padding:0;list-style:none}
+.dish{padding:9px 0 11px}
+.dish+.dish{border-top:1px dotted rgba(194,160,90,.55)}
+.main{display:block;width:100%;padding:2px 4px;border:0;background:none;text-align:center}
+.main:disabled{cursor:default}
+.name{display:block;font:700 23px/1.2 var(--display);color:var(--ink);overflow-wrap:anywhere}
+.dish[data-s="maybe"] .name{color:#6b675b;font-style:italic;font-weight:500}
+.dish[data-s="done"] .name{color:var(--done)}
+.dnote{display:block;margin-top:2px;font:italic 500 17.5px/1.25 var(--display);color:var(--muted);overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;margin-top:6px}
+.who{font-size:16px;font-weight:500;color:var(--pine)}
+.nobody{font-size:16px;font-style:italic;color:var(--wine)}
+.pill{min-height:34px;padding:5px 13px 5px 10px;border:1px solid var(--c);border-radius:999px;background:transparent;color:var(--c);
+font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.pill[data-s="maybe"]{border-style:dashed}.pill[data-s="maybe"]::before{background:none;border:1.5px solid var(--c)}
+.pill[data-s="done"]{background:var(--done);color:#fff}.pill[data-s="done"]::before{background:#fff}
+.pill:disabled{cursor:default;opacity:.85}
+.setup{margin:26px 0 8px;text-align:center}
+.setup[hidden],.share[hidden]{display:none}
+.setup p{margin:0 auto 14px;max-width:34ch;font-size:16px;color:var(--muted)}
+.setup .err{min-height:20px;margin:8px auto;font-size:14.5px;color:var(--wine)}
+.pw-row{display:flex;gap:8px;max-width:340px;margin:0 auto}
+.pw-row input{flex:1;min-width:0;padding:11px 12px;border:1px solid #d9c9a0;border-radius:10px;background:#fff;font-size:16px}
+.share .out{margin-top:12px;border-color:transparent;color:var(--muted);font-weight:500;font-size:14.5px}
+.share{margin:34px 0 0;padding-top:16px;border-top:1px solid var(--gold);text-align:center}
+.share label{display:block;margin-bottom:8px;font-size:14.5px;color:var(--muted)}
+.share-row{display:flex;gap:8px}
+.share-row input{flex:1;min-width:0;padding:10px 12px;border:1px solid #d9c9a0;border-radius:10px;background:#fff;font-size:14px}
+.clean .share,.clean .setup{display:none}
+.btn{padding:11px 18px;border:1px solid var(--gold);border-radius:10px;background:transparent;font-weight:600}
+.btn.go{background:var(--pine);border-color:var(--pine);color:#fff}
+.empty{margin:40px 0;text-align:center;font:italic 500 19px var(--display);color:var(--muted)}
+.add{position:fixed;z-index:4;left:50%;bottom:18px;transform:translateX(-50%);padding:13px 24px;border:0;border-radius:999px;
+background:var(--wine);color:#fff;font-weight:600;white-space:nowrap;box-shadow:0 6px 22px rgba(80,20,25,.35)}
+.add[hidden]{display:none}
+</style>
+<form class="setup" id="setup" hidden novalidate>
+  <p id="setup-text"></p>
+  <div class="pw-row">
+    <input type="password" id="pw" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="Спільний пароль" aria-label="Спільний пароль">
+    <button class="btn" type="button" id="pw-show" aria-pressed="false">Показати</button>
+  </div>
+  <p class="err" id="pw-err" role="alert"></p>
+  <button class="btn go" type="submit" id="setup-go">Увійти</button>
+</form>
+<main id="menu" aria-live="polite"></main>
+<div class="share" id="share" hidden>
+  <label for="share-url">Посилання на це меню для друзів</label>
+  <div class="share-row"><input type="text" id="share-url" readonly><button class="btn" type="button" id="share-copy">Скопіювати</button></div>
+  <button class="btn out" type="button" id="logout">Вийти на цьому пристрої</button>
+</div>
+
+</div>
+<button class="add" id="add" type="button" hidden>+ Додати страву</button>
+
+<style>
+.veil{position:fixed;inset:0;z-index:10;background:rgba(44,36,22,.5);display:flex;align-items:flex-end;justify-content:center}
+.veil[hidden]{display:none}
+.sheet{width:100%;max-width:560px;max-height:92%;overflow:auto;padding:20px 16px 18px;background:var(--card);border:1.5px solid var(--gold);border-bottom:0;border-radius:18px 18px 0 0}
+@media (min-width:600px){.veil{align-items:center}.sheet{border-bottom:1.5px solid var(--gold);border-radius:18px}}
+.sheet h3{margin:0 0 14px;font:600 26px var(--display);color:var(--wine)}
+.field{display:block;margin:0 0 14px}
+.field>span,.field>legend{display:block;margin:0 0 6px;padding:0;font-size:14.5px;color:var(--muted)}
+fieldset.field{border:0;padding:0;min-width:0}
+.sheet input[type=text],.sheet select{width:100%;padding:11px 12px;border:1px solid #d9c9a0;border-radius:10px;background:#fff;font-size:16px}
+.picks{display:flex;flex-wrap:wrap;gap:6px}
+.picks+input{margin-top:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #d9c9a0;border-radius:10px;font-size:15.5px;background:#fff}
+.seg span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.seg input:checked+span{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);color:var(--c);font-weight:600}
+.seg input:focus-visible+span{outline:2px solid var(--pine);outline-offset:2px}
+.err{min-height:20px;margin:0 0 8px;font-size:14px;color:var(--wine)}
+.acts{display:flex;gap:8px;align-items:center}
+.btn{padding:11px 18px;border:1px solid var(--gold);border-radius:10px;background:transparent;font-weight:600}
+.btn.go{background:var(--pine);border-color:var(--pine);color:#fff}
+.btn.del{margin-right:auto;border-color:transparent;color:var(--wine);padding-left:4px}
+.btn[hidden]{display:none}
+.toast{position:fixed;z-index:20;left:16px;right:16px;bottom:78px;margin:0 auto;max-width:420px;padding:12px 14px;border-radius:10px;background:#fff6f3;border:1px solid var(--wine);font-size:14px;box-shadow:0 6px 22px rgba(80,20,25,.2)}
+.toast:empty{display:none}
+</style>
+<div class="veil" id="veil" hidden>
+  <form class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" novalidate>
+    <h3 id="sheet-title">Страва</h3>
+    <label class="field"><span>Назва</span><input type="text" id="f-name" maxlength="80" autocomplete="off"></label>
+    <label class="field"><span>Розділ</span><select id="f-cat"></select></label>
+    <div class="field"><span>Відповідальний</span>
+      <div class="picks" id="f-picks"></div>
+      <input type="text" id="f-owner" maxlength="40" autocomplete="off" placeholder="Або впиши імʼя" aria-label="Відповідальний">
+    </div>
+    <fieldset class="field"><legend>Статус</legend>
+      <div class="seg" id="f-status">
+        <label data-s="maybe"><input type="radio" name="f-st" id="f-st-maybe" value="maybe"><span>Під питанням</span></label>
+        <label data-s="plan"><input type="radio" name="f-st" id="f-st-plan" value="plan"><span>У плані</span></label>
+        <label data-s="bought"><input type="radio" name="f-st" id="f-st-bought" value="bought"><span>Куплено</span></label>
+        <label data-s="done"><input type="radio" name="f-st" id="f-st-done" value="done"><span>Готово</span></label>
+      </div>
+    </fieldset>
+    <label class="field"><span>Примітка</span><input type="text" id="f-note" maxlength="120" autocomplete="off" placeholder="Наприклад: на 6 порцій"></label>
+    <p class="err" id="f-err" role="alert"></p>
+    <div class="acts">
+      <button class="btn del" type="button" id="f-del" hidden>Видалити</button>
+      <button class="btn" type="button" id="f-cancel">Скасувати</button>
+      <button class="btn go" type="submit" id="f-save">Зберегти</button>
+    </div>
+  </form>
+</div>
+<p class="toast" id="toast" role="alert"></p>
+
+</div>
+<script>
+(function(){
+"use strict";
+var CATS=[["salad","Салати"],["hot","Гаряче"],["snack","Закуски"],["sweet","Десерт і фрукти"],["drink","Напої"]];
+var ST=[["maybe","Під питанням"],["plan","У плані"],["bought","Куплено"],["done","Готово"]];
+var ST_LABEL={},CAT_ORDER={},SVG="http://www.w3.org/2000/svg";
+ST.forEach(function(s){ST_LABEL[s[0]]=s[1]});
+CATS.forEach(function(c,i){CAT_ORDER[c[0]]=i});
+
+var VIEW_KEY="ny-menu-view",view="edit";
+try{if(localStorage.getItem(VIEW_KEY)==="menu")view="menu"}catch(e){}
+var db=null,dishes=new Map(),loaded=false,readOnly=false,filter="all",editing=null,sheetOpen=false,delArmed=false;
+function $(id){return document.getElementById(id)}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function holly(){var s=document.createElementNS(SVG,"svg"),u=document.createElementNS(SVG,"use");s.setAttribute("aria-hidden","true");u.setAttribute("href","#holly");s.appendChild(u);return s}
+function st(d){return ST_LABEL[d.status]?d.status:"plan"}
+function cat(d){return d.cat in CAT_ORDER?d.cat:"snack"}
+function owner(d){return typeof d.owner==="string"?d.owner.trim():""}
+function sorted(){
+  return Array.from(dishes.entries()).map(function(e){return {id:e[0],d:e[1]}}).sort(function(a,b){
+    return CAT_ORDER[cat(a.d)]-CAT_ORDER[cat(b.d)]||(Number(a.d.order)||0)-(Number(b.d.order)||0)||String(a.d.name).localeCompare(String(b.d.name),"uk");
+  });
+}
+function owners(){
+  var seen=[];dishes.forEach(function(d){var o=owner(d);if(o&&seen.indexOf(o)<0)seen.push(o)});
+  return seen.sort(function(a,b){return a.localeCompare(b,"uk")});
+}
+function plural(n,one,few,many){var m=n%10,h=n%100;return m===1&&h!==11?one:m>=2&&m<=4&&(h<12||h>14)?few:many}
+
+/* ---------- render ---------- */
+function render(){
+  var all=sorted(),names=owners(),clean=view==="menu";
+  document.body.classList.toggle("clean",clean);
+  $("v-menu").setAttribute("aria-pressed",String(clean));$("v-edit").setAttribute("aria-pressed",String(!clean));
+  if(filter!=="all"&&filter!=="free"&&names.indexOf(filter)<0)filter="all";
+
+  // summary: how much is already there, and what nobody has taken
+  var s=$("summary"),fb=$("free");
+  var ready=all.filter(function(x){var v=st(x.d);return v==="bought"||v==="done"}).length;
+  var free=all.filter(function(x){return !owner(x.d)}).length;
+  if(!loaded&&!all.length){s.textContent="Завантажую меню…"}
+  else{s.textContent="Є "+ready+" з "+all.length+" "+plural(all.length,"страви","страв","страв")}
+  $("prog").style.width=all.length?Math.round(ready/all.length*100)+"%":"0";
+  if(filter==="free"&&!free)filter="all";
+  fb.hidden=!free;fb.setAttribute("aria-pressed",String(filter==="free"));
+  fb.textContent=filter==="free"?"Показати всі страви":free+" "+plural(free,"страва","страви","страв")+" без відповідального →";
+
+  // people switch
+  var f=$("filters");f.textContent="";
+  if(all.length){
+    [["all","Усі",all.length]].concat(names.map(function(n){return [n,n,all.filter(function(x){return owner(x.d)===n}).length]})).forEach(function(o){
+      var c=el("button","sg",o[1]);c.type="button";c.title=o[1];c.setAttribute("aria-pressed",String(filter===o[0]));
+      c.appendChild(el("small",null,String(o[2])));
+      c.addEventListener("click",function(){filter=o[0];render()});f.appendChild(c);
+    });
+  }
+
+  // menu
+  var m=$("menu");m.textContent="";
+  var shown=all.filter(function(x){return clean||filter==="all"||(filter==="free"?!owner(x.d):owner(x.d)===filter)});
+  if(loaded&&!all.length){m.appendChild(el("p","empty","Тут поки порожньо. Додай першу страву."))}
+  else if(loaded&&!shown.length){m.appendChild(el("p","empty","За цим фільтром страв немає."))}
+  CATS.forEach(function(c){
+    var items=shown.filter(function(x){return cat(x.d)===c[0]});if(!items.length)return;
+    var sec=el("section","cat");sec.appendChild(holly());sec.appendChild(el("h2",null,c[1]));
+    var ul=el("ul");
+    items.forEach(function(x){
+      var li=el("li","dish");li.id="d-"+x.id;li.dataset.s=st(x.d);
+      var main=el("button","main");main.type="button";main.disabled=readOnly||clean;
+      main.appendChild(el("span","name",String(x.d.name||"Без назви")));
+      if(x.d.note)main.appendChild(el("span","dnote",String(x.d.note)));
+      main.addEventListener("click",function(){openSheet(x.id)});
+      var meta=el("div","meta"),o=owner(x.d);
+      meta.appendChild(o?el("span","who",o):el("span","nobody","хто візьме?"));
+      var pill=el("button","pill",ST_LABEL[st(x.d)]);pill.type="button";pill.dataset.s=st(x.d);pill.disabled=readOnly;
+      pill.setAttribute("aria-label","Статус: "+ST_LABEL[st(x.d)]+". Натисни, щоб змінити");
+      pill.addEventListener("click",function(){cycle(x.id)});
+      meta.appendChild(pill);
+      li.appendChild(main);li.appendChild(meta);ul.appendChild(li);
+    });
+    sec.appendChild(ul);m.appendChild(sec);
+  });
+  $("add").hidden=readOnly||clean||!db||!loaded;
+}
+
+/* ---------- shared store: one JSON document, addressed by the id in the link ---------- */
+var API="https://jsonblob.com/api/jsonBlob",storeId=null,chain=Promise.resolve(),KEY_ID="ny-menu-store";
+var toastT=0;
+function toast(t){$("toast").textContent=t;clearTimeout(toastT);if(t)toastT=setTimeout(function(){$("toast").textContent=""},6000)}
+function fail(e){if(e&&(e.locked||e.plain)){gate(e);return}toast("Не вдалося зберегти. Перевір звʼязок і спробуй ще раз.")}
+function call(method,id,body){
+  return fetch(API+(id?"/"+id:""),{method:method,cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:body?JSON.stringify(body):undefined});
+}
+/* The list is encrypted in the browser with a key made from the shared password (PBKDF2 + AES-GCM).
+   The storage service and anyone without the password see only ciphertext. */
+var te=new TextEncoder(),td=new TextDecoder(),key=null,salt="",KEY_K="ny-menu-key",ITER=310000;
+function b64(buf){var b=new Uint8Array(buf),o="";for(var i=0;i<b.length;i++)o+=String.fromCharCode(b[i]);return btoa(o)}
+function unb64(t){var b=atob(t),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function derive(pw,saltB64){
+  return crypto.subtle.importKey("raw",te.encode(pw),"PBKDF2",false,["deriveKey"]).then(function(k){
+    return crypto.subtle.deriveKey({name:"PBKDF2",salt:unb64(saltB64),iterations:ITER,hash:"SHA-256"},k,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
+  });
+}
+function seal(doc){
+  var iv=crypto.getRandomValues(new Uint8Array(12));
+  return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,te.encode(JSON.stringify(doc))).then(function(ct){return {v:1,salt:salt,iv:b64(iv),ct:b64(ct)}});
+}
+function unseal(box,k){
+  return crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},k,unb64(box.ct)).then(function(pt){
+    var doc=JSON.parse(td.decode(pt));if(!doc||typeof doc!=="object")doc={};if(!doc.dishes||typeof doc.dishes!=="object")doc.dishes={};return doc;
+  });
+}
+function remember(){
+  return crypto.subtle.exportKey("raw",key).then(function(raw){try{localStorage.setItem(KEY_K,JSON.stringify({id:storeId,salt:salt,key:b64(raw)}))}catch(e){}},function(){});
+}
+function recall(){
+  var v=null;try{v=JSON.parse(localStorage.getItem(KEY_K)||"null")}catch(e){}
+  if(!v||v.id!==storeId||!v.key||!v.salt)return Promise.resolve();
+  return crypto.subtle.importKey("raw",unb64(v.key),{name:"AES-GCM"},true,["encrypt","decrypt"]).then(function(k){key=k;salt=v.salt},function(){});
+}
+function readDoc(){
+  return call("GET",storeId).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(box){
+    if(box&&box.ct&&box.iv&&box.salt){
+      if(!key||salt!==box.salt)throw {locked:true,box:box};
+      return unseal(box,key).catch(function(){throw {locked:true,box:box}});
+    }
+    throw {plain:true,doc:box&&typeof box==="object"?box:{}};
+  });
+}
+function show(doc){
+  var next=new Map();Object.keys(doc.dishes).forEach(function(k){var v=doc.dishes[k];if(v&&typeof v==="object")next.set(k,v)});
+  dishes=next;loaded=true;db=true;$("note").textContent="";render();
+}
+function pull(){return chain=chain.catch(function(){}).then(readDoc).then(show)}
+function mutate(fn){ // one change at a time: read the latest list, change one dish, encrypt, write it back
+  chain=chain.catch(function(){}).then(readDoc).then(function(doc){
+    fn(doc.dishes);doc.rev=(Number(doc.rev)||0)+1;
+    return seal(doc).then(function(box){return call("PUT",storeId,box)}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);show(doc)});
+  });
+  return chain;
+}
+function cycle(id){
+  if(!db||!dishes.get(id))return;
+  mutate(function(d){if(!d[id])return;var i=ST.findIndex(function(s){return s[0]===st(d[id])});d[id].status=ST[(i+1)%ST.length][0]}).catch(fail);
+}
+
+/* ---------- sheet ---------- */
+function fillPicks(){
+  var p=$("f-picks"),cur=$("f-owner").value.trim();p.textContent="";
+  [["","Ніхто"]].concat(owners().map(function(n){return [n,n]})).forEach(function(o){
+    var c=el("button","chip",o[1]);c.type="button";c.setAttribute("aria-pressed",String(cur===o[0]));
+    c.addEventListener("click",function(){$("f-owner").value=o[0];fillPicks()});p.appendChild(c);
+  });
+}
+function setStatus(v){var r=$("f-st-"+v)||$("f-st-plan");r.checked=true}
+function getStatus(){var r=document.querySelector('input[name="f-st"]:checked');return r?r.value:"plan"}
+function openSheet(id,draft){
+  if(readOnly||!db)return;
+  editing=id||null;var d=draft||(id?dishes.get(id):null)||{};
+  if(id&&!dishes.get(id)&&!draft)return;
+  $("sheet-title").textContent=id?"Змінити страву":"Нова страва";
+  $("f-name").value=d.name||"";$("f-cat").value=d.cat in CAT_ORDER?d.cat:"salad";
+  $("f-owner").value=typeof d.owner==="string"?d.owner:"";$("f-note").value=d.note||"";
+  setStatus(ST_LABEL[d.status]?d.status:"plan");
+  $("f-err").textContent="";delArmed=false;$("f-del").textContent="Видалити";$("f-del").hidden=!id;
+  fillPicks();$("veil").hidden=false;sheetOpen=true;
+  if(!id)$("f-name").focus();
+}
+function closeSheet(){$("veil").hidden=true;sheetOpen=false;editing=null}
+function readForm(){
+  return {name:$("f-name").value.trim(),cat:$("f-cat").value,owner:$("f-owner").value.trim(),status:getStatus(),note:$("f-note").value.trim()};
+}
+function save(ev){
+  ev.preventDefault();if(!db)return;
+  var data=readForm();
+  if(!data.name){$("f-err").textContent="Впиши назву страви.";$("f-name").focus();return}
+  var id=editing||("d"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),btn=$("f-save");btn.disabled=true;
+  mutate(function(d){d[id]=Object.assign({order:Date.now()},d[id]||{},data)})
+    .then(function(){closeSheet()},fail).then(function(){btn.disabled=false});
+}
+function remove(){
+  if(!editing||!db)return;
+  if(!delArmed){delArmed=true;$("f-del").textContent="Точно видалити?";return}
+  var id=editing;mutate(function(d){delete d[id]}).then(function(){closeSheet()},fail);
+}
+CATS.forEach(function(c){var o=el("option",null,c[1]);o.value=c[0];$("f-cat").appendChild(o)});
+$("sheet").addEventListener("submit",save);
+$("f-cancel").addEventListener("click",closeSheet);
+$("f-del").addEventListener("click",remove);
+$("f-owner").addEventListener("input",fillPicks);
+$("add").addEventListener("click",function(){openSheet(null)});
+function setView(v){view=v;try{localStorage.setItem(VIEW_KEY,v)}catch(e){}render()}
+$("v-menu").addEventListener("click",function(){setView("menu")});
+$("v-edit").addEventListener("click",function(){setView("edit")});
+$("free").addEventListener("click",function(){filter=filter==="free"?"all":"free";render()});
+$("veil").addEventListener("click",function(e){if(e.target===$("veil"))closeSheet()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&sheetOpen)closeSheet()});
+
+/* ---------- countdown ---------- */
+function tick(){
+  var ms=new Date(2027,0,1).getTime()-Date.now(),c=$("countdown");
+  if(ms<=0){c.textContent="З Новим роком!";return}
+  var d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);
+  c.textContent="до Нового року "+(d?d+" "+plural(d,"день","дні","днів")+" ":"")+h+" год"+(d?"":" "+m+" хв");
+}
+tick();setInterval(tick,30000);
+
+/* ---------- pine sprigs and berries around the edges (drawn once, same every time) ---------- */
+(function(){
+  var cv=$("flora"),cx=cv.getContext("2d"),G=["#5d8a5a","#3f6f4a","#7fa37a","#2f5a3e","#93b089"],lastW=0;
+  function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  function branch(r,x,y,a,len,w){
+    var n=Math.max(6,Math.round(len/7)),bend=(r()-.5)*.09,px=x,py=y;
+    cx.lineCap="round";
+    for(var i=0;i<n;i++){
+      a+=bend;var nx=px+Math.cos(a)*7,ny=py+Math.sin(a)*7,k=1-i/n;
+      cx.globalAlpha=.6;cx.strokeStyle="#8a7048";cx.lineWidth=w*k+.6;cx.beginPath();cx.moveTo(px,py);cx.lineTo(nx,ny);cx.stroke();
+      for(var s=-1;s<=1;s+=2){
+        var na=a+s*(.5+r()*.4),nl=(10+r()*10)*(.55+k*.45);
+        cx.globalAlpha=.5+r()*.35;cx.strokeStyle=G[Math.floor(r()*G.length)];cx.lineWidth=1.15;
+        cx.beginPath();cx.moveTo(nx,ny);cx.lineTo(nx+Math.cos(na)*nl,ny+Math.sin(na)*nl);cx.stroke();
+      }
+      px=nx;py=ny;
+    }
+    cx.globalAlpha=1;
+  }
+  function berries(r,x,y){
+    for(var i=0;i<3;i++){
+      var bx=x+(r()-.5)*15,by=y+(r()-.5)*15,q=3.2+r()*1.7;
+      cx.globalAlpha=.88;cx.fillStyle=i%2?"#b0262e":"#c2323a";cx.beginPath();cx.arc(bx,by,q,0,6.3);cx.fill();
+      cx.globalAlpha=.45;cx.fillStyle="#fff";cx.beginPath();cx.arc(bx-q*.3,by-q*.3,q*.3,0,6.3);cx.fill();
+    }
+    cx.globalAlpha=1;
+  }
+  function paint(){
+    var d=Math.min(window.devicePixelRatio||1,2),w=innerWidth,h=innerHeight;lastW=w;
+    cv.width=Math.round(w*d);cv.height=Math.round(h*d);cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,w,h);
+    var r=rng(2027),L=Math.min(170,Math.max(78,w*.2)),sx=Math.max(42,w/10),sy=Math.max(64,h/8),x,y;
+    for(x=-8;x<w+8;x+=sx){
+      branch(r,x+r()*18,-6,Math.PI/2+(r()-.5)*1.2,L*(.5+r()*.6),2.2);
+      branch(r,x+r()*18,h+6,-Math.PI/2+(r()-.5)*1.2,L*(.45+r()*.5),2.2);
+      if(r()<.55)berries(r,x+r()*30,12+r()*24);
+      if(r()<.45)berries(r,x+r()*30,h-12-r()*20);
+    }
+    for(y=30;y<h;y+=sy){
+      branch(r,-6,y+r()*26,(r()-.5)*1.3,L*(.4+r()*.5),2);
+      branch(r,w+6,y+r()*26,Math.PI+(r()-.5)*1.3,L*(.4+r()*.5),2);
+      if(r()<.45)berries(r,7+r()*12,y+r()*40);
+      if(r()<.45)berries(r,w-7-r()*12,y+r()*40);
+    }
+  }
+  paint();
+  var t=0;addEventListener("resize",function(){clearTimeout(t);t=setTimeout(function(){if(innerWidth!==lastW||innerHeight>cv.height/Math.min(window.devicePixelRatio||1,2))paint()},160)});
+})();
+
+/* ---------- boot ---------- */
+var SEED=(function(){ // an optional starter list can arrive once in the link itself (#seed=...); it is never kept in this code
+  var m=/^#seed=([A-Za-z0-9_-]+)$/.exec(location.hash),o={};if(!m)return o;
+  try{
+    var bin=atob(m[1].replace(/-/g,"+").replace(/_/g,"/")),u=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    JSON.parse(new TextDecoder().decode(u)).forEach(function(r,n){
+      o["s"+n]={name:String(r[0]||""),cat:String(r[1]||""),owner:String(r[2]||""),status:String(r[3]||""),note:String(r[4]||""),order:n+1};
+    });
+    history.replaceState(null,"",location.pathname);
+  }catch(e){o={}}
+  return o;
+})();
+function hashId(){var m=/^#m-([A-Za-z0-9_-]{6,80})$/.exec(location.hash);return m?m[1]:null}
+function shareLink(){return location.origin+location.pathname+"#m-"+storeId}
+var mode="",pending=null,MIN=6;
+function gate(e){ // ask for the shared password: to open, to protect an unprotected list, or to create a new one
+  mode=e.create?"create":e.plain?"protect":"unlock";pending=e;
+  db=null;loaded=false;dishes=new Map();render();
+  $("summary").textContent=mode==="unlock"?"Меню закрите паролем":mode==="create"?"Меню ще не створене":"Меню ще без пароля";
+  $("setup-text").textContent=mode==="unlock"?"Введи спільний пароль, щоб побачити й редагувати меню.":
+    mode==="create"?"Спільного списку ще немає. Придумай пароль для своїх (від "+MIN+" символів) і створи меню."+(Object.keys(SEED).length?" У ньому одразу будуть страви з чату: "+Object.keys(SEED).length+".":""):
+    "Це меню ще не захищене. Придумай спільний пароль (від "+MIN+" символів): після цього список буде зашифровано.";
+  $("pw").autocomplete=mode==="unlock"?"current-password":"new-password";
+  $("setup-go").textContent=mode==="unlock"?"Увійти":mode==="create"?"Створити меню":"Захистити паролем";
+  $("pw-err").textContent="";$("share").hidden=true;$("setup").hidden=false;
+}
+function entered(){
+  $("setup").hidden=true;$("pw").value="";pending=null;mode="";
+  $("share-url").value=shareLink();$("share").hidden=false;
+}
+function newSalt(){return b64(crypto.getRandomValues(new Uint8Array(16)))}
+function submit(ev){
+  ev.preventDefault();
+  var pw=$("pw").value,b=$("setup-go"),err=$("pw-err"),e=pending,m=mode;
+  if(!e)return;
+  if(m!=="unlock"&&pw.length<MIN){err.textContent="Пароль закороткий: треба щонайменше "+MIN+" символів.";return}
+  if(!pw){err.textContent="Введи пароль.";return}
+  if(!window.crypto||!crypto.subtle){err.textContent="Цей браузер не підтримує шифрування. Відкрий сторінку в Safari або Chrome.";return}
+  b.disabled=true;err.textContent="";
+  var job;
+  if(m==="unlock"){
+    job=derive(pw,e.box.salt).then(function(k){return unseal(e.box,k).then(function(doc){key=k;salt=e.box.salt;return remember().then(function(){entered();show(doc)})})})
+      .catch(function(){err.textContent="Невірний пароль."});
+  }else{
+    var sl=newSalt(),doc=m==="create"?{rev:1,dishes:SEED}:e.doc;
+    if(!doc.dishes||typeof doc.dishes!=="object")doc.dishes={};
+    job=derive(pw,sl).then(function(k){key=k;salt=sl;return seal(doc)}).then(function(box){
+      return call(m==="create"?"POST":"PUT",m==="create"?null:storeId,box).then(function(r){
+        if(!r.ok)throw new Error("HTTP "+r.status);
+        if(m==="create"){
+          var id=r.headers.get("x-jsonblob-id")||(r.headers.get("location")||"").split("/").pop();
+          if(!id)throw new Error("no id");
+          setStore(id);
+        }
+        return remember().then(function(){entered();show(doc);if(m==="create"){startSync();toast("Готово. Надішли друзям посилання внизу сторінки й скажи пароль.")}});
+      });
+    }).catch(function(){key=null;salt="";err.textContent=m==="create"?"Не вдалося створити список: сховище не відповіло. Спробуй ще раз трохи пізніше.":"Не вдалося зберегти. Перевір звʼязок і спробуй ще раз."});
+  }
+  job.then(function(){b.disabled=false});
+}
+function setStore(id){
+  storeId=id;try{localStorage.setItem(KEY_ID,id)}catch(e){}
+  if(hashId()!==id)try{history.replaceState(null,"","#m-"+id)}catch(e){location.hash="m-"+id}
+}
+var syncing=false;
+function startSync(){
+  if(syncing)return;syncing=true;
+  var slow=setTimeout(function(){if(!loaded&&!mode)$("note").textContent="Меню поки не завантажується. Чекаю на відповідь…"},10000);
+  function sync(){
+    if(document.visibilityState!=="visible"||mode)return;
+    pull().then(function(){clearTimeout(slow)},function(e){
+      clearTimeout(slow);
+      if(e&&(e.locked||e.plain)){$("note").textContent="";gate(e);return}
+      $("note").textContent=loaded?"Немає звʼязку зі сховищем. Показую останній завантажений список.":"Не вдалося завантажити меню. Перевір звʼязок і онови сторінку.";
+    });
+  }
+  sync();setInterval(sync,15000);document.addEventListener("visibilitychange",sync);
+}
+$("setup").addEventListener("submit",submit);
+$("pw").addEventListener("input",function(){$("pw-err").textContent=""});
+$("pw-show").addEventListener("click",function(){
+  var on=$("pw").type==="password";$("pw").type=on?"text":"password";
+  $("pw-show").setAttribute("aria-pressed",String(on));$("pw-show").textContent=on?"Сховати":"Показати";
+});
+$("logout").addEventListener("click",function(){try{localStorage.removeItem(KEY_K)}catch(e){}location.reload()});
+$("share-copy").addEventListener("click",function(){
+  var i=$("share-url");i.focus();i.select();
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(i.value).then(function(){toast("Посилання скопійовано.")},function(){toast("Виділи посилання й скопіюй вручну.")});
+  else toast("Виділи посилання й скопіюй вручну.");
+});
+render();
+var first=hashId();
+if(!first){try{first=localStorage.getItem(KEY_ID)}catch(e){}}
+if(first){setStore(first);$("summary").textContent="Завантажую меню…";recall().then(startSync)}
+else gate({create:true});
+addEventListener("hashchange",function(){var h=hashId();if(h&&h!==storeId)location.reload()});
+})();
+</script>
+</body>
+</html>
