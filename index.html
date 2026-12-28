@@ -585,10 +585,10 @@ function enter(){ // key is known: load this device's copy, then whatever the re
     if(doc)local=doc;
     return fetchAll().then(function(n){
       diag("",null);
-      if(!Object.keys(local).length){
-        if(Object.keys(SEED).length){local=seedDoc();keep();publish()}
-        else{$("summary").textContent="Меню не знайдено";$("nf").hidden=false;return}
-      }else if(!n||Date.now()/1000-lastTime>6*3600)publish(); // keep the relay's copy fresh
+      var withSeed=merge(local,seedDoc()); // the starter link always restores starter dishes that are missing
+      if(!same(withSeed,local)){local=withSeed;keep();publish()}
+      else if(!Object.keys(local).length){$("summary").textContent="Меню не знайдено";$("nf").hidden=false;return}
+      else if(!n||Date.now()/1000-lastTime>6*3600)publish(); // keep the relay's copy fresh
       ready();
     },function(e){
       diag("завантаження",e);
