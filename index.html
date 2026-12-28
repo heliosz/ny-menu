@@ -95,6 +95,7 @@ h1{margin:0;font-weight:400}
 .filters:empty{display:none}
 .bar:has(.filters:empty){display:none}
 .sg{flex:1 1 56px;min-width:0;padding:7px 3px 6px;border:0;background:var(--card);font-size:15px;line-height:1.25;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.filters.many .sg{flex-basis:46px;font-size:14px;padding-left:1px;padding-right:1px}
 .sg small{display:block;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .sg[aria-pressed="true"]{background:var(--pine);color:#fff;font-weight:600}
 .sg[aria-pressed="true"] small{color:#d5e3da;font-weight:400}
@@ -254,7 +255,8 @@ function sorted(){
   });
 }
 function owners(){
-  var seen=[];dishes.forEach(function(d){var o=owner(d);if(o&&seen.indexOf(o)<0)seen.push(o)});
+  var seen=[];(local._p&&Array.isArray(local._p.people)?local._p.people:[]).forEach(function(n){n=String(n).trim();if(n&&seen.indexOf(n)<0)seen.push(n)});
+  dishes.forEach(function(d){var o=owner(d);if(o&&seen.indexOf(o)<0)seen.push(o)});
   return seen.sort(function(a,b){return a.localeCompare(b,"uk")});
 }
 function plural(n,one,few,many){var m=n%10,h=n%100;return m===1&&h!==11?one:m>=2&&m<=4&&(h<12||h>14)?few:many}
@@ -278,7 +280,7 @@ function render(){
   fb.textContent=filter==="free"?"Показати всі страви":free+" "+plural(free,"страва","страви","страв")+" без відповідального →";
 
   // people switch
-  var f=$("filters");f.textContent="";
+  var f=$("filters");f.textContent="";f.classList.toggle("many",names.length>4);
   if(all.length){
     [["all","Усі",all.length]].concat(names.map(function(n){return [n,n,all.filter(function(x){return owner(x.d)===n}).length]})).forEach(function(o){
       var c=el("button","sg",o[1]);c.type="button";c.title=o[1];c.setAttribute("aria-pressed",String(filter===o[0]));
@@ -375,7 +377,7 @@ function pick(a,b){
 function merge(a,b){var o={};Object.keys(a).forEach(function(k){o[k]=pick(a[k],b[k])});Object.keys(b).forEach(function(k){if(!(k in o))o[k]=b[k]});return o}
 function same(a,b){var ka=Object.keys(a);return ka.length===Object.keys(b).length&&ka.every(function(k){return b[k]&&JSON.stringify(a[k])===JSON.stringify(b[k])})}
 function refresh(){
-  var m=new Map();Object.keys(local).forEach(function(k){if(!local[k].x)m.set(k,local[k])});
+  var m=new Map();Object.keys(local).forEach(function(k){if(k.charAt(0)!=="_"&&!local[k].x)m.set(k,local[k])});
   dishes=m;loaded=true;db=true;render();
 }
 function keep(){seal(local).then(function(t){try{localStorage.setItem(DOC_K,t)}catch(e){}},function(){})}
@@ -531,7 +533,7 @@ tick();setInterval(tick,30000);
 })();
 
 /* ---------- boot ---------- */
-var TOPIC="nym3ea0033fd45476d2df5e3ed35a54c04e",BASE="m1.4Rlf4t87RgJIqvzLQI/RwokLUlc87m/ShaX/GzdIQ9jHPgfbLfdsx/zt+Kl+XAo4sZvfsvFW2kETTDKlra6ThxDzfF7HA4+YWn5EnDTqShqqM2lYRKuPUrRYl6YrdfSwwaSmGLwzNdNjmdCZSR57lUYka2qw0bxNsa5Uezlhzbnaay6y+G+U9dY6SHxQr4cTw0f1fr7KsXI2Xrf2A0U4PbmhloE0sjINqXwniaFPG30jKkd4+PEhZjvlWBmaHzF5Ueu57KPVlsvq4YU66sV5g+jCAylY9I0hxLK4s7+hAbB6xVzbWwlGkGTc3jOSIFh75X/trbXSZ/e0F3KiPVscsCC83ntD0vhWUsBzd1kAFUalcLV5JKw4/JtQbT9jcZByxsljQffQ6Z9J7KNiKVSTSli5sGBAm57Bu+JWkdx7x17F5JHw90d+sJ+NI7iDFI+A3U+rt/Un9zcIX64VNOaBY0/pJoMK80L02f71noX4fONi4ej19HI3kFS2cnypxPWdw/JhJUe6lmzVHlopaONHT5938H7QfjLt9ZlZ6mJOcaCUYNoBA/yn1LuRxGQTKPpzMeDaZN7esDWHrTrexQtVKkLuf1qeG557pP/v3Xhzl3tkeMGfuceKMVTtKm0ddPnSknE3tvbxbGtORksh6VZOWOuNjdwmIrdAS4NfA9Nl+limpPSLYHIulxhCGaXnnDTyQOLybhilyYUtv9+dupzKHh5reBmHQ2n4NrzgguPiFkblEkFNNc7I97zMVjE86G31fSAaWCivLMjQ3sY8HU+xl8mc";
+var TOPIC="nym3ea0033fd45476d2df5e3ed35a54c04e",BASE="m1.BdKtIum6yb9/GZRkkEVADTSy5gg8R46gOVWFx6o0X9arzi8trRqPqLwrgZ4lueBrvhWwg9s060haNpd0yQ6KUtLymntl/VgNkYTT7glA9qdLl9UsJBjFCbHsWdRQ7G6cdBVG7KdvU5QRgKmOH9r95qDz0mOgFZ8UoXvOIXp9a+SDkrshr9B1HDlZqQZYSw1pWXlwRyJ9R2UUDslv8s1cJdojFj4Co5mQ+KFN2VtzlMkTrAqKj/aeIKFlervS44Pybc9TmyJDrR+4D3AZ/dtBhBkVwVd03o9IMQQnRq+yKR9cuE3e0626SoElnqzsEF4j3j1TKOT+EcGQQm7C4MLr2Of6lKTzEwtvyCmA75HSyxzx1P1NV/+SxQXFL1U0RJzHQLALNI0HPOw5jLH8afjTC+OR61Zt6dEKAc8efz57izt26TcLNTx2Evs4XaaKMlrq4wHMfK5Ca/YC2r0ACMfihKdrPzsXqsj9wMjS2ZGPfHm+HPNaz/SFZ4gOlNZQXDFmRZAjUUJveW+541fbJnyjolBfkbAFgfDJrH0Ziwk1cVNmS50Smg1mR+PJ4S+boRRoyzFsmlbZrzkzsnTfGoVbBlutH4uxKFfm/eXCy76/YYhZ8xnJJOIuuO4Zwefk4P1H1315MMxGs7sgyNYJy9UMZFGZ0ZKnJqK5gB6bOzOJIEJbtpy4HNJQf2FRAomvw6CxUMZHUOiArWDxYnqIk0Q/e6Vc2P/r/yuX96iZZdofCjopKg/ERcknvomzu6l9/ZQPspu/ifFTAhgU5i8hV9gq7Uiy9dcJZe4G8OHZlwafPJNrtazG4tWwWHqYDo9Y7uTN7ceW";
 var started=false;
 function gate(){
   db=null;loaded=false;dishes=new Map();render();
