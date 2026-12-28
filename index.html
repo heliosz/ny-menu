@@ -144,7 +144,6 @@ font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;
 .share-row{display:flex;gap:8px}
 .share-row input{flex:1;min-width:0;padding:10px 12px;border:1px solid #d9c9a0;border-radius:10px;background:#fff;font-size:14px}
 .clean .share,.clean .setup{display:none}
-#nf .btn{margin:4px}
 .diag{margin:14px 0 0;font-size:12.5px;color:var(--muted);text-align:center;overflow-wrap:anywhere}
 .diag:empty{display:none}
 .btn{padding:11px 18px;border:1px solid var(--gold);border-radius:10px;background:transparent;font-weight:600}
@@ -155,23 +154,18 @@ background:var(--wine);color:#fff;font-weight:600;white-space:nowrap;box-shadow:
 .add[hidden]{display:none}
 </style>
 <form class="setup" id="setup" hidden novalidate>
-  <p id="setup-text"></p>
+  <p id="setup-text">Введи пароль, щоб відкрити меню.</p>
   <div class="pw-row">
-    <input type="password" id="pw" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="Спільний пароль" aria-label="Спільний пароль">
+    <input type="password" id="pw" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="Пароль" aria-label="Пароль">
     <button class="btn" type="button" id="pw-show" aria-pressed="false">Показати</button>
   </div>
   <p class="err" id="pw-err" role="alert"></p>
-  <button class="btn go" type="submit" id="setup-go">Увійти</button>
+  <button class="btn go" type="submit" id="setup-go">Відкрити меню</button>
 </form>
-<div class="setup" id="nf" hidden>
-  <p>З цим паролем меню не знайдено. Або пароль інший, або меню давно ніхто не відкривав: тоді попроси когось зі своїх відкрити його ще раз.</p>
-  <button class="btn" type="button" id="nf-retry">Ввести інший пароль</button>
-  <button class="btn go" type="button" id="nf-new">Почати порожнє меню</button>
-</div>
 <main id="menu" aria-live="polite"></main>
 <p class="diag" id="diag"></p>
 <div class="share" id="share" hidden>
-  <label for="share-url">Посилання для друзів (пароль скажи окремо)</label>
+  <label for="share-url">Посилання для друзів</label>
   <div class="share-row"><input type="text" id="share-url" readonly><button class="btn" type="button" id="share-copy">Скопіювати</button></div>
   <button class="btn out" type="button" id="logout">Вийти на цьому пристрої</button>
 </div>
@@ -325,7 +319,7 @@ function render(){
    Each device keeps the whole list and exchanges encrypted copies through a public message relay (ntfy.sh).
    The shared password gives both the encryption key and the relay channel name, so nothing readable leaves the device.
    Copies are merged dish by dish: the newest change to each dish wins. */
-var HOST="https://ntfy.sh/",APP_SALT="ny-menu-2027/heliosz/v2",ITER=310000,KEY_K="ny-menu-key2",DOC_K="ny-menu-doc2",MAX=3900;
+var HOST="https://ntfy.sh/",APP_SALT="ny-menu-2027/heliosz/v3",ITER=310000,KEY_K="ny-menu-key3",DOC_K="ny-menu-doc3",MAX=3900;
 var te=new TextEncoder(),td=new TextDecoder(),key=null,topic="",local={},seen={},dirty=false,lastTime=0,pubT=0,es=null,pollT=0;
 var toastT=0;
 function toast(t){$("toast").textContent=t;clearTimeout(toastT);if(t)toastT=setTimeout(function(){$("toast").textContent=""},6000)}
@@ -338,8 +332,9 @@ function derive(pw){ // password -> 32 bytes of key + 16 bytes of channel name
   return crypto.subtle.importKey("raw",te.encode(pw),"PBKDF2",false,["deriveBits"]).then(function(k){
     return crypto.subtle.deriveBits({name:"PBKDF2",salt:te.encode(APP_SALT),iterations:ITER,hash:"SHA-256"},k,384);
   }).then(function(bits){
-    var u=new Uint8Array(bits);
-    return adopt(u.slice(0,32),"nym"+hex(u.slice(32,48)));
+    var u=new Uint8Array(bits),name="nym"+hex(u.slice(32,48));
+    if(name!==TOPIC)throw new Error("wrong");
+    return adopt(u.slice(0,32),name);
   });
 }
 function adopt(raw,name){
@@ -349,7 +344,7 @@ function adopt(raw,name){
 }
 function recall(){
   var v=null;try{v=JSON.parse(localStorage.getItem(KEY_K)||"null")}catch(e){}
-  if(!v||!v.k||!/^nym[0-9a-f]{32}$/.test(v.t||""))return Promise.resolve(false);
+  if(!v||!v.k||v.t!==TOPIC)return Promise.resolve(false);
   return adopt(unb64(v.k),v.t).then(function(){return true},function(){return false});
 }
 function seal(doc){
@@ -536,82 +531,52 @@ tick();setInterval(tick,30000);
 })();
 
 /* ---------- boot ---------- */
-var SEED=(function(){ // an optional starter list can arrive once in the link itself (#seed=...); it is never kept in this code
-  var m=/^#seed=([A-Za-z0-9_-]+)$/.exec(location.hash),o={};if(!m)return o;
-  try{
-    var bin=atob(m[1].replace(/-/g,"+").replace(/_/g,"/")),u=new Uint8Array(bin.length);
-    for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-    JSON.parse(new TextDecoder().decode(u)).forEach(function(r,n){
-      o["s"+n]={name:String(r[0]||""),cat:String(r[1]||""),owner:String(r[2]||""),status:String(r[3]||""),note:String(r[4]||""),order:n+1};
-    });
-    history.replaceState(null,"",location.pathname);
-  }catch(e){o={}}
-  return o;
-})();
-var MIN=6,started=false;
+var TOPIC="nym3ea0033fd45476d2df5e3ed35a54c04e",BASE="m1.4Rlf4t87RgJIqvzLQI/RwokLUlc87m/ShaX/GzdIQ9jHPgfbLfdsx/zt+Kl+XAo4sZvfsvFW2kETTDKlra6ThxDzfF7HA4+YWn5EnDTqShqqM2lYRKuPUrRYl6YrdfSwwaSmGLwzNdNjmdCZSR57lUYka2qw0bxNsa5Uezlhzbnaay6y+G+U9dY6SHxQr4cTw0f1fr7KsXI2Xrf2A0U4PbmhloE0sjINqXwniaFPG30jKkd4+PEhZjvlWBmaHzF5Ueu57KPVlsvq4YU66sV5g+jCAylY9I0hxLK4s7+hAbB6xVzbWwlGkGTc3jOSIFh75X/trbXSZ/e0F3KiPVscsCC83ntD0vhWUsBzd1kAFUalcLV5JKw4/JtQbT9jcZByxsljQffQ6Z9J7KNiKVSTSli5sGBAm57Bu+JWkdx7x17F5JHw90d+sJ+NI7iDFI+A3U+rt/Un9zcIX64VNOaBY0/pJoMK80L02f71noX4fONi4ej19HI3kFS2cnypxPWdw/JhJUe6lmzVHlopaONHT5938H7QfjLt9ZlZ6mJOcaCUYNoBA/yn1LuRxGQTKPpzMeDaZN7esDWHrTrexQtVKkLuf1qeG557pP/v3Xhzl3tkeMGfuceKMVTtKm0ddPnSknE3tvbxbGtORksh6VZOWOuNjdwmIrdAS4NfA9Nl+limpPSLYHIulxhCGaXnnDTyQOLybhilyYUtv9+dupzKHh5reBmHQ2n4NrzgguPiFkblEkFNNc7I97zMVjE86G31fSAaWCivLMjQ3sY8HU+xl8mc";
+var started=false;
 function gate(){
   db=null;loaded=false;dishes=new Map();render();
-  var n=Object.keys(SEED).length;
-  $("summary").textContent=n?"Залишився пароль":"Меню закрите паролем";
-  $("setup-text").textContent=n?"Меню з чату готове: страв у ньому "+n+". Придумай спільний пароль для своїх (від "+MIN+" символів), і меню відкриється.":
-    "Введи спільний пароль, щоб побачити й редагувати меню.";
-  $("setup-go").textContent="Відкрити меню";
-  $("pw-err").textContent="";$("share").hidden=true;$("nf").hidden=true;$("setup").hidden=false;
+  $("summary").textContent="Меню закрите паролем";
+  $("pw-err").textContent="";$("share").hidden=true;$("setup").hidden=false;
 }
 function submit(ev){
   ev.preventDefault();
-  var pw=$("pw").value,b=$("setup-go"),err=$("pw-err");
-  if(pw.length<MIN){err.textContent="Пароль має бути щонайменше з "+MIN+" символів.";return}
+  var pw=$("pw").value.trim(),b=$("setup-go"),err=$("pw-err");
+  if(!pw){err.textContent="Введи пароль.";return}
   if(!window.crypto||!crypto.subtle){err.textContent="Цей браузер не підтримує шифрування. Відкрий сторінку в Safari або Chrome.";return}
   b.disabled=true;err.textContent="";
-  derive(pw).then(function(){$("pw").value="";$("setup").hidden=true;enter()},function(e){err.textContent="Не вдалося підготувати ключ. Спробуй ще раз.";diag("ключ",e)})
+  derive(pw).then(function(){$("pw").value="";$("setup").hidden=true;enter()},function(){err.textContent="Невірний пароль."})
     .then(function(){b.disabled=false});
 }
-function seedDoc(){var o={};Object.keys(SEED).forEach(function(k){o[k]=Object.assign({},SEED[k],{u:1})});return o}
-function ready(){
-  $("nf").hidden=true;$("share-url").value=location.origin+location.pathname;$("share").hidden=false;refresh();
-  if(started)return;started=true;
-  try{es=new EventSource(HOST+topic+"/sse");es.onmessage=function(ev){var m=null;try{m=JSON.parse(ev.data)}catch(e){}decode(m).then(function(d){if(d)absorb(d)})}}catch(e){}
-  function again(){
-    if(document.visibilityState!=="visible")return;
-    fetchAll().then(function(){if(dirty)send();else if(Object.keys(local).length&&Date.now()/1000-lastTime>6*3600)publish()},function(e){diag("оновлення",e)});
-  }
-  pollT=setInterval(again,60000);document.addEventListener("visibilitychange",again);
+function sync(){
+  if(document.visibilityState!=="visible")return;
+  fetchAll().then(function(n){
+    diag("",null);
+    if(dirty)send();else if(!n||Date.now()/1000-lastTime>6*3600)publish(); // keep the relay's copy fresh
+  },function(e){diag("оновлення",e);if(!dirty)$("note").textContent="Немає звʼязку із сервером обміну. Показую список, збережений на цьому пристрої."});
 }
-function enter(){ // key is known: load this device's copy, then whatever the relay holds
-  $("summary").textContent="Завантажую меню…";
+function enter(){ // the menu = starting list + this device's copy + whatever other devices have sent
   var mine=null;try{mine=localStorage.getItem(DOC_K)}catch(e){}
-  (mine?unseal(mine).catch(function(){return null}):Promise.resolve(null)).then(function(doc){
-    if(doc)local=doc;
-    return fetchAll().then(function(n){
-      diag("",null);
-      var withSeed=merge(local,seedDoc()); // the starter link always restores starter dishes that are missing
-      if(!same(withSeed,local)){local=withSeed;keep();publish()}
-      else if(!Object.keys(local).length){$("summary").textContent="Меню не знайдено";$("nf").hidden=false;return}
-      else if(!n||Date.now()/1000-lastTime>6*3600)publish(); // keep the relay's copy fresh
-      ready();
-    },function(e){
-      diag("завантаження",e);
-      if(Object.keys(local).length){ready();$("note").textContent="Немає звʼязку із сервером обміну. Показую список, збережений на цьому пристрої."}
-      else{$("summary").textContent="Немає звʼязку";$("note").textContent="Не вдалося завантажити меню. Перевір звʼязок і онови сторінку."}
-    });
+  Promise.all([unseal(BASE).catch(function(){return {}}),mine?unseal(mine).catch(function(){return {}}):{}]).then(function(d){
+    local=merge(d[1],d[0]);keep();
+    $("share-url").value=location.origin+location.pathname;$("share").hidden=false;refresh();
+    if(started)return;started=true;
+    try{es=new EventSource(HOST+topic+"/sse");es.onmessage=function(ev){var m=null;try{m=JSON.parse(ev.data)}catch(e){}decode(m).then(function(doc){if(doc)absorb(doc)})}}catch(e){}
+    sync();pollT=setInterval(sync,60000);document.addEventListener("visibilitychange",sync);
   });
 }
-function forget(){try{localStorage.removeItem(KEY_K);localStorage.removeItem(DOC_K)}catch(e){}location.reload()}
 $("setup").addEventListener("submit",submit);
 $("pw").addEventListener("input",function(){$("pw-err").textContent=""});
 $("pw-show").addEventListener("click",function(){
   var on=$("pw").type==="password";$("pw").type=on?"text":"password";
   $("pw-show").setAttribute("aria-pressed",String(on));$("pw-show").textContent=on?"Сховати":"Показати";
 });
-$("logout").addEventListener("click",forget);
-$("nf-retry").addEventListener("click",forget);
-$("nf-new").addEventListener("click",function(){local={};keep();ready()});
+$("logout").addEventListener("click",function(){try{localStorage.removeItem(KEY_K)}catch(e){}location.reload()});
 $("share-copy").addEventListener("click",function(){
   var i=$("share-url");i.focus();i.select();
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(i.value).then(function(){toast("Посилання скопійовано.")},function(){toast("Виділи посилання й скопіюй вручну.")});
   else toast("Виділи посилання й скопіюй вручну.");
 });
+try{["ny-menu-key","ny-menu-key2","ny-menu-doc2","ny-menu-store"].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
 render();
 recall().then(function(ok){if(ok)enter();else gate()});
 })();
