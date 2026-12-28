@@ -501,12 +501,12 @@ var mode="",pending=null,MIN=6;
 function gate(e){ // ask for the shared password: to open, to protect an unprotected list, or to create a new one
   mode=e.create?"create":e.plain?"protect":"unlock";pending=e;
   db=null;loaded=false;dishes=new Map();render();
-  $("summary").textContent=mode==="unlock"?"Меню закрите паролем":mode==="create"?"Меню ще не створене":"Меню ще без пароля";
+  $("summary").textContent=mode==="unlock"?"Меню закрите паролем":mode==="create"?"Залишився пароль":"Меню ще без пароля";
   $("setup-text").textContent=mode==="unlock"?"Введи спільний пароль, щоб побачити й редагувати меню.":
-    mode==="create"?"Спільного списку ще немає. Придумай пароль для своїх (від "+MIN+" символів) і створи меню."+(Object.keys(SEED).length?" У ньому одразу будуть страви з чату: "+Object.keys(SEED).length+".":""):
+    mode==="create"?(Object.keys(SEED).length?"Меню з чату готове: страв у ньому "+Object.keys(SEED).length+". ":"")+"Придумай спільний пароль для своїх (від "+MIN+" символів), і меню відкриється.":
     "Це меню ще не захищене. Придумай спільний пароль (від "+MIN+" символів): після цього список буде зашифровано.";
   $("pw").autocomplete=mode==="unlock"?"current-password":"new-password";
-  $("setup-go").textContent=mode==="unlock"?"Увійти":mode==="create"?"Створити меню":"Захистити паролем";
+  $("setup-go").textContent=mode==="unlock"?"Увійти":mode==="create"?"Задати пароль і відкрити":"Захистити паролем";
   $("pw-err").textContent="";$("share").hidden=true;$("setup").hidden=false;
 }
 function entered(){
@@ -539,7 +539,7 @@ function submit(ev){
         }
         return remember().then(function(){entered();show(doc);if(m==="create"){startSync();toast("Готово. Надішли друзям посилання внизу сторінки й скажи пароль.")}});
       });
-    }).catch(function(){key=null;salt="";err.textContent=m==="create"?"Не вдалося створити список: сховище не відповіло. Спробуй ще раз трохи пізніше.":"Не вдалося зберегти. Перевір звʼязок і спробуй ще раз."});
+    }).catch(function(){key=null;salt="";err.textContent=m==="create"?"Не вдалося зберегти меню: сховище не відповіло. Спробуй ще раз трохи пізніше.":"Не вдалося зберегти. Перевір звʼязок і спробуй ще раз."});
   }
   job.then(function(){b.disabled=false});
 }
