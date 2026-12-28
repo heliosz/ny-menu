@@ -144,6 +144,9 @@ font-size:14.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;
 .share-row{display:flex;gap:8px}
 .share-row input{flex:1;min-width:0;padding:10px 12px;border:1px solid #d9c9a0;border-radius:10px;background:#fff;font-size:14px}
 .clean .share,.clean .setup{display:none}
+#nf .btn{margin:4px}
+.diag{margin:14px 0 0;font-size:12.5px;color:var(--muted);text-align:center;overflow-wrap:anywhere}
+.diag:empty{display:none}
 .btn{padding:11px 18px;border:1px solid var(--gold);border-radius:10px;background:transparent;font-weight:600}
 .btn.go{background:var(--pine);border-color:var(--pine);color:#fff}
 .empty{margin:40px 0;text-align:center;font:italic 500 19px var(--display);color:var(--muted)}
@@ -160,9 +163,15 @@ background:var(--wine);color:#fff;font-weight:600;white-space:nowrap;box-shadow:
   <p class="err" id="pw-err" role="alert"></p>
   <button class="btn go" type="submit" id="setup-go">Увійти</button>
 </form>
+<div class="setup" id="nf" hidden>
+  <p>З цим паролем меню не знайдено. Або пароль інший, або меню давно ніхто не відкривав: тоді попроси когось зі своїх відкрити його ще раз.</p>
+  <button class="btn" type="button" id="nf-retry">Ввести інший пароль</button>
+  <button class="btn go" type="button" id="nf-new">Почати порожнє меню</button>
+</div>
 <main id="menu" aria-live="polite"></main>
+<p class="diag" id="diag"></p>
 <div class="share" id="share" hidden>
-  <label for="share-url">Посилання на це меню для друзів</label>
+  <label for="share-url">Посилання для друзів (пароль скажи окремо)</label>
   <div class="share-row"><input type="text" id="share-url" readonly><button class="btn" type="button" id="share-copy">Скопіювати</button></div>
   <button class="btn out" type="button" id="logout">Вийти на цьому пристрої</button>
 </div>
@@ -312,65 +321,110 @@ function render(){
   $("add").hidden=readOnly||clean||!db||!loaded;
 }
 
-/* ---------- shared store: one JSON document, addressed by the id in the link ---------- */
-var API="https://jsonblob.com/api/jsonBlob",storeId=null,chain=Promise.resolve(),KEY_ID="ny-menu-store";
+/* ---------- shared store ----------
+   Each device keeps the whole list and exchanges encrypted copies through a public message relay (ntfy.sh).
+   The shared password gives both the encryption key and the relay channel name, so nothing readable leaves the device.
+   Copies are merged dish by dish: the newest change to each dish wins. */
+var HOST="https://ntfy.sh/",APP_SALT="ny-menu-2027/heliosz/v2",ITER=310000,KEY_K="ny-menu-key2",DOC_K="ny-menu-doc2",MAX=3900;
+var te=new TextEncoder(),td=new TextDecoder(),key=null,topic="",local={},seen={},dirty=false,lastTime=0,pubT=0,es=null,pollT=0;
 var toastT=0;
 function toast(t){$("toast").textContent=t;clearTimeout(toastT);if(t)toastT=setTimeout(function(){$("toast").textContent=""},6000)}
-function fail(e){if(e&&(e.locked||e.plain)){gate(e);return}toast("Не вдалося зберегти. Перевір звʼязок і спробуй ще раз.")}
-function call(method,id,body){
-  return fetch(API+(id?"/"+id:""),{method:method,cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:body?JSON.stringify(body):undefined});
-}
-/* The list is encrypted in the browser with a key made from the shared password (PBKDF2 + AES-GCM).
-   The storage service and anyone without the password see only ciphertext. */
-var te=new TextEncoder(),td=new TextDecoder(),key=null,salt="",KEY_K="ny-menu-key",ITER=310000;
-function b64(buf){var b=new Uint8Array(buf),o="";for(var i=0;i<b.length;i++)o+=String.fromCharCode(b[i]);return btoa(o)}
+function diag(where,e){$("diag").textContent=e?"Технічна деталь: "+where+": "+(e&&e.message?e.name+" "+e.message:String(e)):""}
+function b64(u){var o="";for(var i=0;i<u.length;i++)o+=String.fromCharCode(u[i]);return btoa(o)}
 function unb64(t){var b=atob(t),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
-function derive(pw,saltB64){
-  return crypto.subtle.importKey("raw",te.encode(pw),"PBKDF2",false,["deriveKey"]).then(function(k){
-    return crypto.subtle.deriveKey({name:"PBKDF2",salt:unb64(saltB64),iterations:ITER,hash:"SHA-256"},k,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
+function hex(u){var o="";for(var i=0;i<u.length;i++)o+=(u[i]<16?"0":"")+u[i].toString(16);return o}
+function pipe(bytes,stream){return new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer().then(function(b){return new Uint8Array(b)})}
+function derive(pw){ // password -> 32 bytes of key + 16 bytes of channel name
+  return crypto.subtle.importKey("raw",te.encode(pw),"PBKDF2",false,["deriveBits"]).then(function(k){
+    return crypto.subtle.deriveBits({name:"PBKDF2",salt:te.encode(APP_SALT),iterations:ITER,hash:"SHA-256"},k,384);
+  }).then(function(bits){
+    var u=new Uint8Array(bits);
+    return adopt(u.slice(0,32),"nym"+hex(u.slice(32,48)));
   });
 }
-function seal(doc){
-  var iv=crypto.getRandomValues(new Uint8Array(12));
-  return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,te.encode(JSON.stringify(doc))).then(function(ct){return {v:1,salt:salt,iv:b64(iv),ct:b64(ct)}});
-}
-function unseal(box,k){
-  return crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},k,unb64(box.ct)).then(function(pt){
-    var doc=JSON.parse(td.decode(pt));if(!doc||typeof doc!=="object")doc={};if(!doc.dishes||typeof doc.dishes!=="object")doc.dishes={};return doc;
+function adopt(raw,name){
+  return crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["encrypt","decrypt"]).then(function(k){
+    key=k;topic=name;try{localStorage.setItem(KEY_K,JSON.stringify({k:b64(raw),t:name}))}catch(e){}
   });
-}
-function remember(){
-  return crypto.subtle.exportKey("raw",key).then(function(raw){try{localStorage.setItem(KEY_K,JSON.stringify({id:storeId,salt:salt,key:b64(raw)}))}catch(e){}},function(){});
 }
 function recall(){
   var v=null;try{v=JSON.parse(localStorage.getItem(KEY_K)||"null")}catch(e){}
-  if(!v||v.id!==storeId||!v.key||!v.salt)return Promise.resolve();
-  return crypto.subtle.importKey("raw",unb64(v.key),{name:"AES-GCM"},true,["encrypt","decrypt"]).then(function(k){key=k;salt=v.salt},function(){});
+  if(!v||!v.k||!/^nym[0-9a-f]{32}$/.test(v.t||""))return Promise.resolve(false);
+  return adopt(unb64(v.k),v.t).then(function(){return true},function(){return false});
 }
-function readDoc(){
-  return call("GET",storeId).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(box){
-    if(box&&box.ct&&box.iv&&box.salt){
-      if(!key||salt!==box.salt)throw {locked:true,box:box};
-      return unseal(box,key).catch(function(){throw {locked:true,box:box}});
-    }
-    throw {plain:true,doc:box&&typeof box==="object"?box:{}};
+function seal(doc){
+  var raw=te.encode(JSON.stringify(doc)),zip=typeof CompressionStream==="function";
+  return (zip?pipe(raw,new CompressionStream("gzip")):Promise.resolve(raw)).then(function(body){
+    var plain=new Uint8Array(body.length+1),iv=crypto.getRandomValues(new Uint8Array(12));plain[0]=zip?1:0;plain.set(body,1);
+    return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,plain).then(function(ct){
+      var c=new Uint8Array(ct),all=new Uint8Array(12+c.length);all.set(iv,0);all.set(c,12);return "m1."+b64(all);
+    });
   });
 }
-function show(doc){
-  var next=new Map();Object.keys(doc.dishes).forEach(function(k){var v=doc.dishes[k];if(v&&typeof v==="object")next.set(k,v)});
-  dishes=next;loaded=true;db=true;$("note").textContent="";render();
-}
-function pull(){return chain=chain.catch(function(){}).then(readDoc).then(show)}
-function mutate(fn){ // one change at a time: read the latest list, change one dish, encrypt, write it back
-  chain=chain.catch(function(){}).then(readDoc).then(function(doc){
-    fn(doc.dishes);doc.rev=(Number(doc.rev)||0)+1;
-    return seal(doc).then(function(box){return call("PUT",storeId,box)}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);show(doc)});
+function unseal(text){
+  if(typeof text!=="string"||text.slice(0,3)!=="m1.")return Promise.reject(new Error("format"));
+  var all=unb64(text.slice(3));
+  return crypto.subtle.decrypt({name:"AES-GCM",iv:all.slice(0,12)},key,all.slice(12)).then(function(pt){
+    var u=new Uint8Array(pt),body=u.slice(1);
+    return u[0]===1?pipe(body,new DecompressionStream("gzip")):body;
+  }).then(function(body){
+    var doc=JSON.parse(td.decode(body));if(!doc||typeof doc!=="object"||Array.isArray(doc))throw new Error("shape");
+    Object.keys(doc).forEach(function(k){if(!doc[k]||typeof doc[k]!=="object")delete doc[k]});return doc;
   });
-  return chain;
 }
+function pick(a,b){
+  if(!a)return b;if(!b)return a;
+  var ua=Number(a.u)||0,ub=Number(b.u)||0;if(ua!==ub)return ua>ub?a:b;
+  return JSON.stringify(a)>=JSON.stringify(b)?a:b;
+}
+function merge(a,b){var o={};Object.keys(a).forEach(function(k){o[k]=pick(a[k],b[k])});Object.keys(b).forEach(function(k){if(!(k in o))o[k]=b[k]});return o}
+function same(a,b){var ka=Object.keys(a);return ka.length===Object.keys(b).length&&ka.every(function(k){return b[k]&&JSON.stringify(a[k])===JSON.stringify(b[k])})}
+function refresh(){
+  var m=new Map();Object.keys(local).forEach(function(k){if(!local[k].x)m.set(k,local[k])});
+  dishes=m;loaded=true;db=true;render();
+}
+function keep(){seal(local).then(function(t){try{localStorage.setItem(DOC_K,t)}catch(e){}},function(){})}
+function status(){
+  $("note").textContent=dirty?"Зміни збережено на цьому пристрої, але ще не надіслано іншим. Спробую ще раз за хвилину.":"";
+}
+function send(){
+  return seal(local).then(function(t){
+    if(t.length>MAX)throw new Error("Меню завелике для передачі: видали зайві страви або примітки");
+    return fetch(HOST+topic,{method:"POST",body:t});
+  }).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    dirty=false;lastTime=Date.now()/1000;status();diag("",null);
+  }).catch(function(e){dirty=true;status();diag("надсилання",e)});
+}
+function publish(){dirty=true;clearTimeout(pubT);pubT=setTimeout(send,300+Math.random()*700)}
+function absorb(remote){
+  var m=merge(local,remote),mine=!same(m,local),theirs=!same(m,remote);
+  if(mine){local=m;keep();refresh()}
+  if(theirs)publish();
+}
+function decode(msg){
+  if(!msg||msg.event!=="message"||!msg.id||seen[msg.id])return Promise.resolve(null);
+  seen[msg.id]=1;if(Number(msg.time)>lastTime)lastTime=Number(msg.time);
+  return unseal(msg.message).catch(function(){return null});
+}
+function fetchAll(){ // every copy the relay still holds (it keeps messages for about 12 hours)
+  return fetch(HOST+topic+"/json?poll=1&since=all",{cache:"no-store"}).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);return r.text();
+  }).then(function(text){
+    var jobs=text.split("\n").filter(Boolean).map(function(line){var m=null;try{m=JSON.parse(line)}catch(e){}return decode(m)});
+    return Promise.all(jobs);
+  }).then(function(docs){
+    var all=null,n=0;docs.forEach(function(d){if(d){n++;all=all?merge(all,d):d}});
+    if(all)absorb(all);
+    return n;
+  });
+}
+function mutate(fn){fn(local);keep();refresh();publish();return Promise.resolve()}
+function fail(e){toast("Не вдалося зберегти. Спробуй ще раз.");diag("збереження",e)}
 function cycle(id){
-  if(!db||!dishes.get(id))return;
-  mutate(function(d){if(!d[id])return;var i=ST.findIndex(function(s){return s[0]===st(d[id])});d[id].status=ST[(i+1)%ST.length][0]}).catch(fail);
+  var cur=local[id];if(!db||!cur||cur.x)return;
+  var i=ST.findIndex(function(s){return s[0]===st(cur)});
+  mutate(function(d){d[id]=Object.assign({},cur,{status:ST[(i+1)%ST.length][0],u:Date.now()})});
 }
 
 /* ---------- sheet ---------- */
@@ -403,14 +457,13 @@ function save(ev){
   ev.preventDefault();if(!db)return;
   var data=readForm();
   if(!data.name){$("f-err").textContent="Впиши назву страви.";$("f-name").focus();return}
-  var id=editing||("d"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),btn=$("f-save");btn.disabled=true;
-  mutate(function(d){d[id]=Object.assign({order:Date.now()},d[id]||{},data)})
-    .then(function(){closeSheet()},fail).then(function(){btn.disabled=false});
+  var id=editing||("d"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),old=local[id]&&!local[id].x?local[id]:{};
+  mutate(function(d){d[id]=Object.assign({order:Date.now()},old,data,{u:Date.now()})}).then(closeSheet,fail);
 }
 function remove(){
   if(!editing||!db)return;
   if(!delArmed){delArmed=true;$("f-del").textContent="Точно видалити?";return}
-  var id=editing;mutate(function(d){delete d[id]}).then(function(){closeSheet()},fail);
+  var id=editing;mutate(function(d){d[id]={x:1,u:Date.now()}}).then(closeSheet,fail);
 }
 CATS.forEach(function(c){var o=el("option",null,c[1]);o.value=c[0];$("f-cat").appendChild(o)});
 $("sheet").addEventListener("submit",save);
@@ -495,90 +548,72 @@ var SEED=(function(){ // an optional starter list can arrive once in the link it
   }catch(e){o={}}
   return o;
 })();
-function hashId(){var m=/^#m-([A-Za-z0-9_-]{6,80})$/.exec(location.hash);return m?m[1]:null}
-function shareLink(){return location.origin+location.pathname+"#m-"+storeId}
-var mode="",pending=null,MIN=6;
-function gate(e){ // ask for the shared password: to open, to protect an unprotected list, or to create a new one
-  mode=e.create?"create":e.plain?"protect":"unlock";pending=e;
+var MIN=6,started=false;
+function gate(){
   db=null;loaded=false;dishes=new Map();render();
-  $("summary").textContent=mode==="unlock"?"Меню закрите паролем":mode==="create"?"Залишився пароль":"Меню ще без пароля";
-  $("setup-text").textContent=mode==="unlock"?"Введи спільний пароль, щоб побачити й редагувати меню.":
-    mode==="create"?(Object.keys(SEED).length?"Меню з чату готове: страв у ньому "+Object.keys(SEED).length+". ":"")+"Придумай спільний пароль для своїх (від "+MIN+" символів), і меню відкриється.":
-    "Це меню ще не захищене. Придумай спільний пароль (від "+MIN+" символів): після цього список буде зашифровано.";
-  $("pw").autocomplete=mode==="unlock"?"current-password":"new-password";
-  $("setup-go").textContent=mode==="unlock"?"Увійти":mode==="create"?"Задати пароль і відкрити":"Захистити паролем";
-  $("pw-err").textContent="";$("share").hidden=true;$("setup").hidden=false;
+  var n=Object.keys(SEED).length;
+  $("summary").textContent=n?"Залишився пароль":"Меню закрите паролем";
+  $("setup-text").textContent=n?"Меню з чату готове: страв у ньому "+n+". Придумай спільний пароль для своїх (від "+MIN+" символів), і меню відкриється.":
+    "Введи спільний пароль, щоб побачити й редагувати меню.";
+  $("setup-go").textContent="Відкрити меню";
+  $("pw-err").textContent="";$("share").hidden=true;$("nf").hidden=true;$("setup").hidden=false;
 }
-function entered(){
-  $("setup").hidden=true;$("pw").value="";pending=null;mode="";
-  $("share-url").value=shareLink();$("share").hidden=false;
-}
-function newSalt(){return b64(crypto.getRandomValues(new Uint8Array(16)))}
 function submit(ev){
   ev.preventDefault();
-  var pw=$("pw").value,b=$("setup-go"),err=$("pw-err"),e=pending,m=mode;
-  if(!e)return;
-  if(m!=="unlock"&&pw.length<MIN){err.textContent="Пароль закороткий: треба щонайменше "+MIN+" символів.";return}
-  if(!pw){err.textContent="Введи пароль.";return}
+  var pw=$("pw").value,b=$("setup-go"),err=$("pw-err");
+  if(pw.length<MIN){err.textContent="Пароль має бути щонайменше з "+MIN+" символів.";return}
   if(!window.crypto||!crypto.subtle){err.textContent="Цей браузер не підтримує шифрування. Відкрий сторінку в Safari або Chrome.";return}
   b.disabled=true;err.textContent="";
-  var job;
-  if(m==="unlock"){
-    job=derive(pw,e.box.salt).then(function(k){return unseal(e.box,k).then(function(doc){key=k;salt=e.box.salt;return remember().then(function(){entered();show(doc)})})})
-      .catch(function(){err.textContent="Невірний пароль."});
-  }else{
-    var sl=newSalt(),doc=m==="create"?{rev:1,dishes:SEED}:e.doc;
-    if(!doc.dishes||typeof doc.dishes!=="object")doc.dishes={};
-    job=derive(pw,sl).then(function(k){key=k;salt=sl;return seal(doc)}).then(function(box){
-      return call(m==="create"?"POST":"PUT",m==="create"?null:storeId,box).then(function(r){
-        if(!r.ok)throw new Error("HTTP "+r.status);
-        if(m==="create"){
-          var id=r.headers.get("x-jsonblob-id")||(r.headers.get("location")||"").split("/").pop();
-          if(!id)throw new Error("no id");
-          setStore(id);
-        }
-        return remember().then(function(){entered();show(doc);if(m==="create"){startSync();toast("Готово. Надішли друзям посилання внизу сторінки й скажи пароль.")}});
-      });
-    }).catch(function(){key=null;salt="";err.textContent=m==="create"?"Не вдалося зберегти меню: сховище не відповіло. Спробуй ще раз трохи пізніше.":"Не вдалося зберегти. Перевір звʼязок і спробуй ще раз."});
+  derive(pw).then(function(){$("pw").value="";$("setup").hidden=true;enter()},function(e){err.textContent="Не вдалося підготувати ключ. Спробуй ще раз.";diag("ключ",e)})
+    .then(function(){b.disabled=false});
+}
+function seedDoc(){var o={};Object.keys(SEED).forEach(function(k){o[k]=Object.assign({},SEED[k],{u:1})});return o}
+function ready(){
+  $("nf").hidden=true;$("share-url").value=location.origin+location.pathname;$("share").hidden=false;refresh();
+  if(started)return;started=true;
+  try{es=new EventSource(HOST+topic+"/sse");es.onmessage=function(ev){var m=null;try{m=JSON.parse(ev.data)}catch(e){}decode(m).then(function(d){if(d)absorb(d)})}}catch(e){}
+  function again(){
+    if(document.visibilityState!=="visible")return;
+    fetchAll().then(function(){if(dirty)send();else if(Object.keys(local).length&&Date.now()/1000-lastTime>6*3600)publish()},function(e){diag("оновлення",e)});
   }
-  job.then(function(){b.disabled=false});
+  pollT=setInterval(again,60000);document.addEventListener("visibilitychange",again);
 }
-function setStore(id){
-  storeId=id;try{localStorage.setItem(KEY_ID,id)}catch(e){}
-  if(hashId()!==id)try{history.replaceState(null,"","#m-"+id)}catch(e){location.hash="m-"+id}
-}
-var syncing=false;
-function startSync(){
-  if(syncing)return;syncing=true;
-  var slow=setTimeout(function(){if(!loaded&&!mode)$("note").textContent="Меню поки не завантажується. Чекаю на відповідь…"},10000);
-  function sync(){
-    if(document.visibilityState!=="visible"||mode)return;
-    pull().then(function(){clearTimeout(slow)},function(e){
-      clearTimeout(slow);
-      if(e&&(e.locked||e.plain)){$("note").textContent="";gate(e);return}
-      $("note").textContent=loaded?"Немає звʼязку зі сховищем. Показую останній завантажений список.":"Не вдалося завантажити меню. Перевір звʼязок і онови сторінку.";
+function enter(){ // key is known: load this device's copy, then whatever the relay holds
+  $("summary").textContent="Завантажую меню…";
+  var mine=null;try{mine=localStorage.getItem(DOC_K)}catch(e){}
+  (mine?unseal(mine).catch(function(){return null}):Promise.resolve(null)).then(function(doc){
+    if(doc)local=doc;
+    return fetchAll().then(function(n){
+      diag("",null);
+      if(!Object.keys(local).length){
+        if(Object.keys(SEED).length){local=seedDoc();keep();publish()}
+        else{$("summary").textContent="Меню не знайдено";$("nf").hidden=false;return}
+      }else if(!n||Date.now()/1000-lastTime>6*3600)publish(); // keep the relay's copy fresh
+      ready();
+    },function(e){
+      diag("завантаження",e);
+      if(Object.keys(local).length){ready();$("note").textContent="Немає звʼязку із сервером обміну. Показую список, збережений на цьому пристрої."}
+      else{$("summary").textContent="Немає звʼязку";$("note").textContent="Не вдалося завантажити меню. Перевір звʼязок і онови сторінку."}
     });
-  }
-  sync();setInterval(sync,15000);document.addEventListener("visibilitychange",sync);
+  });
 }
+function forget(){try{localStorage.removeItem(KEY_K);localStorage.removeItem(DOC_K)}catch(e){}location.reload()}
 $("setup").addEventListener("submit",submit);
 $("pw").addEventListener("input",function(){$("pw-err").textContent=""});
 $("pw-show").addEventListener("click",function(){
   var on=$("pw").type==="password";$("pw").type=on?"text":"password";
   $("pw-show").setAttribute("aria-pressed",String(on));$("pw-show").textContent=on?"Сховати":"Показати";
 });
-$("logout").addEventListener("click",function(){try{localStorage.removeItem(KEY_K)}catch(e){}location.reload()});
+$("logout").addEventListener("click",forget);
+$("nf-retry").addEventListener("click",forget);
+$("nf-new").addEventListener("click",function(){local={};keep();ready()});
 $("share-copy").addEventListener("click",function(){
   var i=$("share-url");i.focus();i.select();
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(i.value).then(function(){toast("Посилання скопійовано.")},function(){toast("Виділи посилання й скопіюй вручну.")});
   else toast("Виділи посилання й скопіюй вручну.");
 });
 render();
-var first=hashId();
-if(!first){try{first=localStorage.getItem(KEY_ID)}catch(e){}}
-if(first){setStore(first);$("summary").textContent="Завантажую меню…";recall().then(startSync)}
-else gate({create:true});
-addEventListener("hashchange",function(){var h=hashId();if(h&&h!==storeId)location.reload()});
+recall().then(function(ok){if(ok)enter();else gate()});
 })();
 </script>
 </body>
