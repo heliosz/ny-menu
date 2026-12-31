@@ -318,11 +318,13 @@ function render(){
 }
 
 /* ---------- shared store ----------
-   Each device keeps the whole list and exchanges encrypted copies through a public message relay (ntfy.sh).
+   Each device keeps the whole list and exchanges encrypted copies through public message relays.
+   ntfy.sh itself refuses messages published from other websites, so two open ntfy servers are used side by side:
+   a change counts as sent when at least one of them takes it, and every device reads from both.
    The shared password gives both the encryption key and the relay channel name, so nothing readable leaves the device.
    Copies are merged dish by dish: the newest change to each dish wins. */
-var HOST="https://ntfy.sh/",APP_SALT="ny-menu-2027/heliosz/v3",ITER=310000,KEY_K="ny-menu-key3",DOC_K="ny-menu-doc3",MAX=3900;
-var te=new TextEncoder(),td=new TextDecoder(),key=null,topic="",local={},seen={},dirty=false,lastTime=0,pubT=0,es=null,pollT=0;
+var HOSTS=["https://ntfy.adminforge.de/","https://ntfy.hostux.net/"],APP_SALT="ny-menu-2027/heliosz/v3",ITER=310000,KEY_K="ny-menu-key3",DOC_K="ny-menu-doc3",MAX=3900;
+var te=new TextEncoder(),td=new TextDecoder(),key=null,topic="",local={},seen={},dirty=false,hostTime=HOSTS.map(function(){return 0}),pubT=0,es=[],pollT=0;
 var toastT=0;
 function toast(t){$("toast").textContent=t;clearTimeout(toastT);if(t)toastT=setTimeout(function(){$("toast").textContent=""},6000)}
 function diag(where,e){$("diag").textContent=e?"Технічна деталь: "+where+": "+(e&&e.message?e.name+" "+e.message:String(e)):""}
@@ -384,13 +386,20 @@ function keep(){seal(local).then(function(t){try{localStorage.setItem(DOC_K,t)}c
 function status(){
   $("note").textContent=dirty?"Зміни збережено на цьому пристрої, але ще не надіслано іншим. Спробую ще раз за хвилину.":"";
 }
+function note(hi,msg){ // remember what this relay already holds
+  if(!msg||!msg.id)return;seen[hi+":"+msg.id]=1;if(Number(msg.time)>hostTime[hi])hostTime[hi]=Number(msg.time);
+}
 function send(){
   return seal(local).then(function(t){
     if(t.length>MAX)throw new Error("Меню завелике для передачі: видали зайві страви або примітки");
-    return fetch(HOST+topic,{method:"POST",body:t});
-  }).then(function(r){
-    if(!r.ok)throw new Error("HTTP "+r.status);
-    dirty=false;lastTime=Date.now()/1000;status();diag("",null);
+    var last=null;
+    return Promise.all(HOSTS.map(function(h,hi){
+      return fetch(h+topic,{method:"POST",body:t}).then(function(r){
+        if(!r.ok)throw new Error("HTTP "+r.status);return r.json();
+      }).then(function(m){note(hi,m);return true},function(e){last=e;return false});
+    })).then(function(ok){if(ok.indexOf(true)<0)throw last||new Error("no relay")});
+  }).then(function(){
+    dirty=false;status();diag("",null);
   }).catch(function(e){dirty=true;status();diag("надсилання",e)});
 }
 function publish(){dirty=true;clearTimeout(pubT);pubT=setTimeout(send,300+Math.random()*700)}
@@ -399,21 +408,24 @@ function absorb(remote){
   if(mine){local=m;keep();refresh()}
   if(theirs)publish();
 }
-function decode(msg){
-  if(!msg||msg.event!=="message"||!msg.id||seen[msg.id])return Promise.resolve(null);
-  seen[msg.id]=1;if(Number(msg.time)>lastTime)lastTime=Number(msg.time);
+function decode(msg,hi){
+  if(!msg||msg.event!=="message"||!msg.id||seen[hi+":"+msg.id])return Promise.resolve(null);
+  note(hi,msg);
   return unseal(msg.message).catch(function(){return null});
 }
-function fetchAll(){ // every copy the relay still holds (it keeps messages for about 12 hours)
-  return fetch(HOST+topic+"/json?poll=1&since=all",{cache:"no-store"}).then(function(r){
-    if(!r.ok)throw new Error("HTTP "+r.status);return r.text();
-  }).then(function(text){
-    var jobs=text.split("\n").filter(Boolean).map(function(line){var m=null;try{m=JSON.parse(line)}catch(e){}return decode(m)});
-    return Promise.all(jobs);
-  }).then(function(docs){
-    var all=null,n=0;docs.forEach(function(d){if(d){n++;all=all?merge(all,d):d}});
+function fetchAll(){ // every copy the relays still hold (they keep messages for about 12 hours); later calls ask only for what is new
+  var up=0,last=null;
+  return Promise.all(HOSTS.map(function(h,hi){
+    return fetch(h+topic+"/json?poll=1&since="+(hostTime[hi]?hostTime[hi]-2:"all"),{cache:"no-store"}).then(function(r){
+      if(!r.ok)throw new Error("HTTP "+r.status);return r.text();
+    }).then(function(text){
+      up++;
+      return Promise.all(text.split("\n").filter(Boolean).map(function(line){var m=null;try{m=JSON.parse(line)}catch(e){}return decode(m,hi)}));
+    }).catch(function(e){last=e;return []});
+  })).then(function(lists){
+    if(!up)throw last||new Error("no relay");
+    var all=null;lists.forEach(function(docs){docs.forEach(function(d){if(d)all=all?merge(all,d):d})});
     if(all)absorb(all);
-    return n;
   });
 }
 function mutate(fn){fn(local);keep();refresh();publish();return Promise.resolve()}
@@ -534,7 +546,7 @@ tick();setInterval(tick,30000);
 
 /* ---------- boot ---------- */
 var TOPIC="nym3ea0033fd45476d2df5e3ed35a54c04e",BASE="m1.BdKtIum6yb9/GZRkkEVADTSy5gg8R46gOVWFx6o0X9arzi8trRqPqLwrgZ4lueBrvhWwg9s060haNpd0yQ6KUtLymntl/VgNkYTT7glA9qdLl9UsJBjFCbHsWdRQ7G6cdBVG7KdvU5QRgKmOH9r95qDz0mOgFZ8UoXvOIXp9a+SDkrshr9B1HDlZqQZYSw1pWXlwRyJ9R2UUDslv8s1cJdojFj4Co5mQ+KFN2VtzlMkTrAqKj/aeIKFlervS44Pybc9TmyJDrR+4D3AZ/dtBhBkVwVd03o9IMQQnRq+yKR9cuE3e0626SoElnqzsEF4j3j1TKOT+EcGQQm7C4MLr2Of6lKTzEwtvyCmA75HSyxzx1P1NV/+SxQXFL1U0RJzHQLALNI0HPOw5jLH8afjTC+OR61Zt6dEKAc8efz57izt26TcLNTx2Evs4XaaKMlrq4wHMfK5Ca/YC2r0ACMfihKdrPzsXqsj9wMjS2ZGPfHm+HPNaz/SFZ4gOlNZQXDFmRZAjUUJveW+541fbJnyjolBfkbAFgfDJrH0Ziwk1cVNmS50Smg1mR+PJ4S+boRRoyzFsmlbZrzkzsnTfGoVbBlutH4uxKFfm/eXCy76/YYhZ8xnJJOIuuO4Zwefk4P1H1315MMxGs7sgyNYJy9UMZFGZ0ZKnJqK5gB6bOzOJIEJbtpy4HNJQf2FRAomvw6CxUMZHUOiArWDxYnqIk0Q/e6Vc2P/r/yuX96iZZdofCjopKg/ERcknvomzu6l9/ZQPspu/ifFTAhgU5i8hV9gq7Uiy9dcJZe4G8OHZlwafPJNrtazG4tWwWHqYDo9Y7uTN7ceW";
-var started=false;
+var started=false,lastSeed=0;
 function gate(){
   db=null;loaded=false;dishes=new Map();render();
   $("summary").textContent="Меню закрите паролем";
@@ -551,9 +563,10 @@ function submit(ev){
 }
 function sync(){
   if(document.visibilityState!=="visible")return;
-  fetchAll().then(function(n){
+  fetchAll().then(function(){
     diag("",null);
-    if(dirty)send();else if(!n||Date.now()/1000-lastTime>6*3600)publish(); // keep the relay's copy fresh
+    var stale=hostTime.some(function(t){return Date.now()/1000-t>6*3600}); // a relay with no copy, or an old one
+    if(dirty)send();else if(stale&&Date.now()-lastSeed>10*60000){lastSeed=Date.now();publish()}
   },function(e){diag("оновлення",e);if(!dirty)$("note").textContent="Немає звʼязку із сервером обміну. Показую список, збережений на цьому пристрої."});
 }
 function enter(){ // the menu = starting list + this device's copy + whatever other devices have sent
@@ -562,7 +575,9 @@ function enter(){ // the menu = starting list + this device's copy + whatever ot
     local=merge(d[1],d[0]);keep();
     $("share-url").value=location.origin+location.pathname;$("share").hidden=false;refresh();
     if(started)return;started=true;
-    try{es=new EventSource(HOST+topic+"/sse");es.onmessage=function(ev){var m=null;try{m=JSON.parse(ev.data)}catch(e){}decode(m).then(function(doc){if(doc)absorb(doc)})}}catch(e){}
+    HOSTS.forEach(function(h,hi){
+      try{var e=new EventSource(h+topic+"/sse");es.push(e);e.onmessage=function(ev){var m=null;try{m=JSON.parse(ev.data)}catch(x){}decode(m,hi).then(function(doc){if(doc)absorb(doc)})}}catch(x){}
+    });
     sync();pollT=setInterval(sync,60000);document.addEventListener("visibilitychange",sync);
   });
 }
